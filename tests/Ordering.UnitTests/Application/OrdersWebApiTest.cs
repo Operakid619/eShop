@@ -1,4 +1,4 @@
-﻿namespace eShop.Ordering.UnitTests.Application;
+namespace eShop.Ordering.UnitTests.Application;
 
 using Microsoft.AspNetCore.Http.HttpResults;
 using eShop.Ordering.API.Application.Queries;
@@ -100,6 +100,32 @@ public class OrdersWebApiTest
 
         // Assert
         Assert.IsInstanceOfType<Ok<IEnumerable<OrderSummary>>>(result);
+    }
+
+    [TestMethod]
+    [DataRow("SHIPPED", 1)]
+    [DataRow(" shipped ", 1)]
+    [DataRow("unknown", 0)]
+    [DataRow(null, 2)]
+    [DataRow(" ", 2)]
+    public async Task Get_orders_filters_status_within_the_authenticated_user(string status, int count)
+    {
+        _identityServiceMock.GetUserIdentity().Returns("buyer-1");
+        _orderQueriesMock.GetOrdersFromUserAsync("buyer-1").Returns(new[]
+        {
+            new OrderSummary { OrderNumber = 1, Status = "shipped" },
+            new OrderSummary { OrderNumber = 2, Status = "submitted" }
+        });
+        var services = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+
+        var result = await OrdersApi.GetOrdersByUserAsync(services, status);
+
+        Assert.AreEqual(count, result.Value.Count());
+        await _orderQueriesMock.Received(1).GetOrdersFromUserAsync("buyer-1");
+        if (count == 1)
+        {
+            Assert.AreEqual(1, result.Value.Single().OrderNumber);
+        }
     }
 
     [TestMethod]

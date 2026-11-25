@@ -90,10 +90,14 @@ public static class OrdersApi
         }
     }
 
-    public static async Task<Ok<IEnumerable<OrderSummary>>> GetOrdersByUserAsync([AsParameters] OrderServices services)
+    public static async Task<Ok<IEnumerable<OrderSummary>>> GetOrdersByUserAsync([AsParameters] OrderServices services, string status = null)
     {
         var userId = services.IdentityService.GetUserIdentity();
         var orders = await services.Queries.GetOrdersFromUserAsync(userId);
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            orders = orders.Where(order => string.Equals(order.Status, status.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
         return TypedResults.Ok(orders);
     }
 
